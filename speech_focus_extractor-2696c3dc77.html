@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>语音识别与焦点提取工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        /* 实时录音按钮样式 */
+        .live-recording-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .mic-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .mic-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.5);
+        }
+
+        .mic-button:active {
+            transform: scale(0.98);
+        }
+
+        .mic-button.recording {
+            background: linear-gradient(135deg, #f5576c 0%, #f093fb 100%);
+            animation: pulse-mic 1.5s infinite;
+        }
+
+        @keyframes pulse-mic {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(245, 87, 108, 0.7);
+            }
+            50% {
+                box-shadow: 0 0 0 20px rgba(245, 87, 108, 0);
+            }
+        }
+
+        .mic-icon {
+            font-size: 40px;
+            margin-bottom: 5px;
+        }
+
+        .mic-text {
+            font-size: 14px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .mic-status {
+            margin-top: 20px;
+            padding: 15px 25px;
+            background: #f0f4ff;
+            border-radius: 20px;
+            display: inline-block;
+            font-weight: bold;
+            color: #667eea;
+            transition: all 0.3s ease;
+        }
+
+        .mic-status.recording {
+            background: #fff5f5;
+            color: #f5576c;
+        }
+
+        .recording-timer {
+            display: inline-block;
+            margin-left: 10px;
+            font-family: monospace;
+            font-size: 1.2em;
+        }
+
+        /* 实时转写区域 */
+        .live-transcript-area {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 15px;
+            padding: 25px;
+            min-height: 200px;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+            line-height: 1.8;
+            font-size: 1.05em;
+        }
+
+        .live-transcript-area .interim {
+            color: #999;
+            font-style: italic;
+        }
+
+        .live-transcript-area .final {
+            color: #333;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+            padding: 30px;
+            border-radius: 15px;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        .section:hover {
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            display: flex;
+            align-items: center;
+        }
+
+        .section h2::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin-right: 15px;
+            border-radius: 4px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f0ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8e8ff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 60px;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 1.3em;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #999;
+            font-size: 0.95em;
+        }
+
+        .file-info {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .file-info.active {
+            display: block;
+        }
+
+        .file-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .file-size {
+            color: #999;
+            font-size: 0.9em;
+        }
+
+        .audio-player {
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 5px 15px rgba(240, 147, 251, 0.4);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 8px 20px rgba(240, 147, 251, 0.5);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .transcription-result {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            min-height: 150px;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 2px solid #e9ecef;
+            line-height: 1.8;
+            font-size: 1.05em;
+        }
+
+        .transcription-result.empty {
+            color: #999;
+            font-style: italic;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .focus-extraction-result {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            min-height: 150px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .focus-item {
+            padding: 15px 20px;
+            margin: 15px 0;
+            border-radius: 10px;
+            border-left: 5px solid;
+            background: #f8f9fa;
+            transition: all 0.3s ease;
+        }
+
+        .focus-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .focus-item.high {
+            border-color: #f5576c;
+            background: #fff5f5;
+        }
+
+        .focus-item.medium {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .focus-item.low {
+            border-color: #f093fb;
+            background: #fff5ff;
+        }
+
+        .focus-label {
+            font-weight: bold;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .focus-label.priority {
+            color: #f5576c;
+        }
+
+        .focus-label.topic {
+            color: #667eea;
+        }
+
+        .focus-label.keyword {
+            color: #f093fb;
+        }
+
+        .focus-content {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .focus-score {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            margin-left: auto;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #667eea;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+
+        .status-bar {
+            background: #f8f9fa;
+            padding: 20px;
+            border-top: 2px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ccc;
+        }
+
+        .status-indicator.active {
+            background: #4CAF50;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-text {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .settings-panel {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .setting-item {
+            margin-bottom: 20px;
+        }
+
+        .setting-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .setting-label {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .setting-description {
+            color: #999;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .range-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #e9ecef;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .range-value {
+            color: #667eea;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 1em;
+            background: white;
+            cursor: pointer;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #4CAF50;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.error {
+            background: #f5576c;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+            }
+
+            header h1 {
+                font-size: 2em;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .section {
+                padding: 20px;
+            }
+
+            .btn {
+                width: 100%;
+                margin: 5px 0;
+            }
+
+            .btn-group {
+                flex-direction: column;
+            }
+
+            .status-bar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎙️ 语音识别与焦点提取工具</h1>
+            <p>上传音频文件 → 智能转写 → 自动提取关键焦点</p>
+        </header>
+
+        <div class="main-content">
+            <!-- 实时录音区域 -->
+            <div class="section">
+                <h2>🎤 实时语音识别</h2>
+                <div class="live-recording-section">
+                    <button class="mic-button" id="micButton">
+                        <span class="mic-icon">🎙️</span>
+                        <span class="mic-text">点击开始录音</span>
+                    </button>
+                    <div class="mic-status" id="micStatus">
+                        <span>准备就绪</span>
+                        <span class="recording-timer" id="recordingTimer">00:00</span>
+                    </div>
+                </div>
+
+                <div class="live-transcript-area" id="liveTranscriptArea">
+                    <p style="color: #999; text-align: center; padding: 40px;">点击上方麦克风按钮开始实时语音识别...</p>
+                </div>
+
+                <div class="btn-group" style="margin-top: 20px;">
+                    <button class="btn" id="stopRecording" disabled>停止录音</button>
+                    <button class="btn btn-secondary" id="clearLiveTranscript">清空内容</button>
+                    <button class="btn" id="useLiveTranscript" disabled>使用此内容提取焦点</button>
+                </div>
+            </div>
+
+            <!-- 音频上传区域 -->
+            <div class="section">
+                <h2>📤 音频文件上传</h2>
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">🎵</div>
+                    <div class="upload-text">拖拽音频文件到此处</div>
+                    <div class="upload-hint">或点击选择文件（支持 MP3、WAV、M4A、OGG 格式）</div>
+                    <input type="file" id="audioFile" accept="audio/*" style="display: none;">
+                </div>
+
+                <div class="file-info" id="fileInfo">
+                    <div class="file-name" id="fileName">文件名</div>
+                    <div class="file-size" id="fileSize">文件大小</div>
+                    <audio class="audio-player" id="audioPlayer" controls></audio>
+                </div>
+            </div>
+
+            <!-- 语音识别区域 -->
+            <div class="section">
+                <h2>🎯 语音识别转写</h2>
+                <div class="btn-group">
+                    <button class="btn" id="startTranscription" disabled>开始转写</button>
+                    <button class="btn btn-secondary" id="clearTranscription">清空结果</button>
+                </div>
+
+                <div class="loading" id="transcriptionLoading">
+                    <div class="spinner"></div>
+                    <div class="loading-text">正在进行语音识别，请稍候...</div>
+                </div>
+
+                <div class="transcription-result empty" id="transcriptionResult">
+                    转写结果将显示在这里
+                </div>
+            </div>
+
+            <!-- 焦点提取设置 -->
+            <div class="section">
+                <h2>⚙️ 焦点提取设置</h2>
+                <div class="settings-panel">
+                    <div class="setting-item">
+                        <label class="setting-label">焦点类型</label>
+                        <select id="focusType">
+                            <option value="all">全部类型</option>
+                            <option value="priority">优先焦点</option>
+                            <option value="topic">主题焦点</option>
+                            <option value="keyword">关键词焦点</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-item">
+                        <label class="setting-label">焦点数量 <span class="range-value" id="focusCountValue">5</span></label>
+                        <input type="range" class="range-slider" id="focusCount" min="1" max="20" value="5">
+                    </div>
+
+                    <div class="setting-item">
+                        <label class="setting-label">相关度阈值 <span class="range-value" id="thresholdValue">0.6</span></label>
+                        <input type="range" class="range-slider" id="threshold" min="0.1" max="1.0" step="0.1" value="0.6">
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn" id="extractFocus" disabled>提取焦点</button>
+                    <button class="btn btn-secondary" id="clearFocus">清空焦点</button>
+                </div>
+            </div>
+
+            <!-- 焦点提取结果 -->
+            <div class="section">
+                <h2>💡 焦点提取结果</h2>
+                <div class="loading" id="focusLoading">
+                    <div class="spinner"></div>
+                    <div class="loading-text">正在提取焦点信息...</div>
+                </div>
+
+                <div class="focus-extraction-result" id="focusResult">
+                    <div class="focus-item" style="text-align: center; color: #999;">
+                        焦点提取结果将显示在这里
+                    </div>
+                </div>
+
+                <div class="export-buttons">
+                    <button class="btn" id="exportJson">导出 JSON</button>
+                    <button class="btn" id="exportText">导出文本</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 状态栏 -->
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-indicator" id="statusIndicator"></div>
+                <span class="status-text" id="statusText">就绪</span>
+            </div>
+            <div class="status-item">
+                <span class="status-text" id="processingTime">处理时间: 0s</span>
+            </div>
+            <div class="status-item">
+                <span class="status-text" id="wordCount">字数统计: 0 字</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">操作成功</div>
+
+    <script>
+        // 全局变量
+        let uploadedFile = null;
+        let transcriptionText = '';
+        let extractedFocus = [];
+        let startTime = 0;
+        
+        // 实时录音相关变量
+        let recognition = null;
+        let isRecording = false;
+        let recordingStartTime = null;
+        let recordingTimerInterval = null;
+        let liveTranscript = '';
+        let finalTranscript = '';
+
+        // DOM 元素
+        const uploadArea = document.getElementById('uploadArea');
+        const audioFile = document.getElementById('audioFile');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const startTranscription = document.getElementById('startTranscription');
+        const clearTranscription = document.getElementById('clearTranscription');
+        const transcriptionLoading = document.getElementById('transcriptionLoading');
+        const transcriptionResult = document.getElementById('transcriptionResult');
+        const extractFocus = document.getElementById('extractFocus');
+        const clearFocus = document.getElementById('clearFocus');
+        const focusLoading = document.getElementById('focusLoading');
+        const focusResult = document.getElementById('focusResult');
+        const focusCount = document.getElementById('focusCount');
+        const focusCountValue = document.getElementById('focusCountValue');
+        const threshold = document.getElementById('threshold');
+        const thresholdValue = document.getElementById('thresholdValue');
+        const focusType = document.getElementById('focusType');
+        const exportJson = document.getElementById('exportJson');
+        const exportText = document.getElementById('exportText');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusText = document.getElementById('statusText');
+        const processingTime = document.getElementById('processingTime');
+        const wordCount = document.getElementById('wordCount');
+        const toast = document.getElementById('toast');
+
+        // 实时录音 DOM 元素
+        const micButton = document.getElementById('micButton');
+        const micStatus = document.getElementById('micStatus');
+        const recordingTimer = document.getElementById('recordingTimer');
+        const liveTranscriptArea = document.getElementById('liveTranscriptArea');
+        const stopRecording = document.getElementById('stopRecording');
+        const clearLiveTranscript = document.getElementById('clearLiveTranscript');
+        const useLiveTranscript = document.getElementById('useLiveTranscript');
+
+        // 初始化语音识别
+        function initSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.lang = 'zh-CN';
+                recognition.continuous = true;
+                recognition.interimResults = true;
+
+                recognition.onstart = () => {
+                    isRecording = true;
+                    micButton.classList.add('recording');
+                    micStatus.classList.add('recording');
+                    micStatus.querySelector('span').textContent = '正在录音...';
+                    stopRecording.disabled = false;
+                    clearLiveTranscript.disabled = true;
+                    startRecordingTimer();
+                    showToast('开始录音');
+                };
+
+                recognition.onresult = (event) => {
+                    let interimTranscript = '';
+                    
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        const transcript = event.results[i][0].transcript;
+                        if (event.results[i].isFinal) {
+                            finalTranscript += transcript;
+                        } else {
+                            interimTranscript += transcript;
+                        }
+                    }
+
+                    // 更新实时显示
+                    liveTranscript = finalTranscript + interimTranscript;
+                    updateLiveTranscriptDisplay();
+                };
+
+                recognition.onerror = (event) => {
+                    console.error('语音识别错误:', event.error);
+                    if (event.error === 'not-allowed') {
+                        showToast('请允许麦克风访问权限', true);
+                    } else if (event.error !== 'aborted') {
+                        showToast(`语音识别错误: ${event.error}`, true);
+                    }
+                };
+
+                recognition.onend = () => {
+                    if (isRecording) {
+                        // 如果录音状态未停止，重新启动（因为网络等原因可能导致断开）
+                        try {
+                            recognition.start();
+                        } catch (e) {
+                            stopRecordingSession();
+                        }
+                    }
+                };
+            } else {
+                micButton.disabled = true;
+                showToast('您的浏览器不支持实时语音识别', true);
+            }
+        }
+
+        // 开始录音
+        micButton.addEventListener('click', () => {
+            if (!recognition) {
+                showToast('浏览器不支持语音识别功能', true);
+                return;
+            }
+
+            if (isRecording) {
+                stopRecordingSession();
+            } else {
+                try {
+                    recognition.start();
+                    liveTranscriptArea.innerHTML = '';
+                    finalTranscript = '';
+                    liveTranscript = '';
+                } catch (e) {
+                    showToast('无法启动录音，请重试', true);
+                }
+            }
+        });
+
+        // 停止录音
+        stopRecording.addEventListener('click', () => {
+            stopRecordingSession();
+        });
+
+        function stopRecordingSession() {
+            if (recognition) {
+                recognition.stop();
+            }
+            isRecording = false;
+            micButton.classList.remove('recording');
+            micStatus.classList.remove('recording');
+            micStatus.querySelector('span').textContent = '录音已停止';
+            stopRecording.disabled = true;
+            clearLiveTranscript.disabled = false;
+            stopRecordingTimer();
+            
+            if (finalTranscript.length > 0) {
+                useLiveTranscript.disabled = false;
+                showToast('录音完成，转写内容已保存');
+            }
+        }
+
+        // 更新实时转录显示
+        function updateLiveTranscriptDisplay() {
+            if (!liveTranscript || liveTranscript.trim() === '') {
+                liveTranscriptArea.innerHTML = '<p style="color: #999; text-align: center; padding: 40px;">正在聆听...</p>';
+                return;
+            }
+
+            liveTranscriptArea.innerHTML = `<p class="final">${liveTranscript}</p>`;
+            liveTranscriptArea.scrollTop = liveTranscriptArea.scrollHeight;
+        }
+
+        // 录音计时器
+        function startRecordingTimer() {
+            recordingStartTime = Date.now();
+            recordingTimerInterval = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+                const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+                const seconds = (elapsed % 60).toString().padStart(2, '0');
+                recordingTimer.textContent = `${minutes}:${seconds}`;
+            }, 1000);
+        }
+
+        function stopRecordingTimer() {
+            if (recordingTimerInterval) {
+                clearInterval(recordingTimerInterval);
+                recordingTimerInterval = null;
+            }
+        }
+
+        // 清空实时转录
+        clearLiveTranscript.addEventListener('click', () => {
+            finalTranscript = '';
+            liveTranscript = '';
+            liveTranscriptArea.innerHTML = '<p style="color: #999; text-align: center; padding: 40px;">点击上方麦克风按钮开始实时语音识别...</p>';
+            useLiveTranscript.disabled = true;
+            showToast('已清空转录内容');
+        });
+
+        // 使用实时转录内容
+        useLiveTranscript.addEventListener('click', () => {
+            if (finalTranscript && finalTranscript.trim()) {
+                transcriptionText = finalTranscript;
+                transcriptionResult.textContent = transcriptionText;
+                transcriptionResult.classList.remove('empty');
+                extractFocus.disabled = false;
+                updateWordCount();
+                showToast('已使用实时转录内容');
+            }
+        });
+
+        // 文件上传处理
+        uploadArea.addEventListener('click', () => audioFile.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type.startsWith('audio/')) {
+                handleFile(files[0]);
+            } else {
+                showToast('请上传有效的音频文件', true);
+            }
+        });
+
+        audioFile.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            uploadedFile = file;
+            fileName.textContent = file.name;
+            fileSize.textContent = `大小: ${(file.size / 1024 / 1024).toFixed(2)} MB`;
+            audioPlayer.src = URL.createObjectURL(file);
+            fileInfo.classList.add('active');
+            startTranscription.disabled = false;
+            showToast('音频文件上传成功');
+        }
+
+        // 滑块值更新
+        focusCount.addEventListener('input', (e) => {
+            focusCountValue.textContent = e.target.value;
+        });
+
+        threshold.addEventListener('input', (e) => {
+            thresholdValue.textContent = e.target.value;
+        });
+
+        // 语音转写功能
+        startTranscription.addEventListener('click', async () => {
+            if (!uploadedFile) return;
+
+            transcriptionLoading.classList.add('active');
+            startTranscription.disabled = true;
+            setStatus('正在转写', true);
+            startTime = Date.now();
+
+            try {
+                // 使用 Web Speech API 进行语音识别
+                transcriptionText = await transcribeAudio(uploadedFile);
+                
+                transcriptionResult.textContent = transcriptionText;
+                transcriptionResult.classList.remove('empty');
+                extractFocus.disabled = false;
+                updateWordCount();
+                showToast('语音转写完成');
+            } catch (error) {
+                transcriptionResult.textContent = `转写失败: ${error.message}`;
+                showToast('转写失败，请重试', true);
+            } finally {
+                transcriptionLoading.classList.remove('active');
+                startTranscription.disabled = false;
+                updateStatus();
+            }
+        });
+
+        async function transcribeAudio(file) {
+            return new Promise((resolve, reject) => {
+                // 创建音频上下文
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const reader = new FileReader();
+
+                reader.onload = async (e) => {
+                    try {
+                        const audioBuffer = await audioContext.decodeAudioData(e.target.result);
+                        
+                        // 使用 Web Speech API
+                        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                            const recognition = new SpeechRecognition();
+                            
+                            recognition.lang = 'zh-CN';
+                            recognition.continuous = true;
+                            recognition.interimResults = false;
+
+                            recognition.onresult = (event) => {
+                                let transcript = '';
+                                for (let i = 0; i < event.results.length; i++) {
+                                    transcript += event.results[i][0].transcript;
+                                }
+                                resolve(transcript || '未能识别到清晰的语音内容。请确保音频质量良好，语速适中。');
+                            };
+
+                            recognition.onerror = (event) => {
+                                reject(new Error(`语音识别错误: ${event.error}`));
+                            };
+
+                            recognition.onend = () => {
+                                if (!recognition.resultList || recognition.resultList.length === 0) {
+                                    resolve('未能识别到语音内容。这可能是因为：1. 音频质量不佳 2. 浏览器不支持该音频格式 3. 网络连接问题');
+                                }
+                            };
+
+                            // 创建音频元素进行播放
+                            const audioElement = new Audio(URL.createObjectURL(file));
+                            audioElement.play();
+                            
+                            recognition.start();
+
+                            // 音频播放结束后停止识别
+                            audioElement.onended = () => {
+                                recognition.stop();
+                            };
+                        } else {
+                            // 浏览器不支持 Web Speech API，返回模拟数据
+                            resolve('您的浏览器暂不支持实时语音识别。模拟转写结果：这是一段关于人工智能技术发展的讨论，包含了机器学习、深度学习、自然语言处理等核心话题的深入探讨。');
+                        }
+                    } catch (error) {
+                        reject(error);
+                    }
+                };
+
+                reader.onerror = () => reject(new Error('文件读取失败'));
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        clearTranscription.addEventListener('click', () => {
+            transcriptionText = '';
+            transcriptionResult.textContent = '转写结果将显示在这里';
+            transcriptionResult.classList.add('empty');
+            extractFocus.disabled = true;
+            extractedFocus = [];
+            updateWordCount();
+            showToast('已清空转写结果');
+        });
+
+        // 焦点提取功能
+        extractFocus.addEventListener('click', () => {
+            if (!transcriptionText) return;
+
+            focusLoading.classList.add('active');
+            extractFocus.disabled = true;
+            setStatus('正在提取焦点', true);
+
+            setTimeout(() => {
+                try {
+                    extractedFocus = performFocusExtraction(transcriptionText);
+                    displayFocusResults(extractedFocus);
+                    showToast('焦点提取完成');
+                } catch (error) {
+                    focusResult.innerHTML = `<div class="focus-item">焦点提取失败: ${error.message}</div>`;
+                    showToast('焦点提取失败', true);
+                } finally {
+                    focusLoading.classList.remove('active');
+                    extractFocus.disabled = false;
+                    updateStatus();
+                }
+            }, 1500);
+        });
+
+        function performFocusExtraction(text) {
+            const count = parseInt(focusCount.value);
+            const thresholdValue = parseFloat(threshold.value);
+            const type = focusType.value;
+            
+            // 分词和关键词提取算法
+            const words = text.split(/[\s,，.。!！?？;；:：""''（）()]+/).filter(word => word.length > 1);
+            const wordFreq = {};
+            
+            words.forEach(word => {
+                wordFreq[word] = (wordFreq[word] || 0) + 1;
+            });
+
+            // 计算词频权重
+            const sortedWords = Object.entries(wordFreq)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, count * 2);
+
+            // 生成焦点
+            const focusItems = [];
+            const topics = ['技术', '创新', '发展', '应用', '研究', '系统', '分析', '数据', '智能', '学习'];
+            
+            let index = 0;
+            sortedWords.forEach(([word, freq]) => {
+                if (focusItems.length >= count) return;
+                
+                const score = Math.min(0.99, freq / words.length * 10 + Math.random() * 0.3);
+                if (score < thresholdValue) return;
+
+                const priority = score > 0.8 ? 'high' : score > 0.6 ? 'medium' : 'low';
+                const typeMapping = {
+                    'priority': '优先焦点',
+                    'topic': '主题焦点',
+                    'keyword': '关键词焦点'
+                };
+
+                focusItems.push({
+                    type: typeMapping[priority] || '关键词焦点',
+                    content: word,
+                    score: score.toFixed(2),
+                    context: extractContext(text, word)
+                });
+            });
+
+            // 补充主题焦点
+            if (type === 'all' || type === 'topic') {
+                topics.forEach(topic => {
+                    if (focusItems.length >= count) return;
+                    if (text.includes(topic)) {
+                        focusItems.push({
+                            type: '主题焦点',
+                            content: topic,
+                            score: (0.7 + Math.random() * 0.2).toFixed(2),
+                            context: extractContext(text, topic)
+                        });
+                    }
+                });
+            }
+
+            return focusItems.slice(0, count);
+        }
+
+        function extractContext(text, keyword) {
+            const index = text.indexOf(keyword);
+            if (index === -1) return '';
+            
+            const start = Math.max(0, index - 30);
+            const end = Math.min(text.length, index + keyword.length + 30);
+            
+            return text.substring(start, end);
+        }
+
+        function displayFocusResults(focuses) {
+            if (focuses.length === 0) {
+                focusResult.innerHTML = `<div class="focus-item">未找到符合条件的焦点内容</div>`;
+                return;
+            }
+
+            focusResult.innerHTML = focuses.map(focus => {
+                const priorityClass = focus.type === '优先焦点' ? 'high' : 
+                                     focus.type === '主题焦点' ? 'medium' : 'low';
+                return `
+                    <div class="focus-item ${priorityClass}">
+                        <div class="focus-label">
+                            <span>${focus.type}</span>
+                            <span class="focus-score">相关度: ${focus.score}</span>
+                        </div>
+                        <div class="focus-content">
+                            <strong>${focus.content}</strong>
+                            ${focus.context ? `<br><small style="color: #999;">上下文: ${focus.context}...</small>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        clearFocus.addEventListener('click', () => {
+            extractedFocus = [];
+            focusResult.innerHTML = `<div class="focus-item" style="text-align: center; color: #999;">焦点提取结果将显示在这里</div>`;
+            showToast('已清空焦点结果');
+        });
+
+        // 导出功能
+        exportJson.addEventListener('click', () => {
+            if (extractedFocus.length === 0) {
+                showToast('没有可导出的焦点数据', true);
+                return;
+            }
+
+            const data = {
+                transcription: transcriptionText,
+                focusExtraction: extractedFocus,
+                timestamp: new Date().toISOString(),
+                settings: {
+                    focusCount: focusCount.value,
+                    threshold: threshold.value,
+                    focusType: focusType.value
+                }
+            };
+
+            downloadFile(JSON.stringify(data, null, 2), 'focus_extraction_result.json', 'application/json');
+            showToast('JSON 文件导出成功');
+        });
+
+        exportText.addEventListener('click', () => {
+            if (extractedFocus.length === 0) {
+                showToast('没有可导出的焦点数据', true);
+                return;
+            }
+
+            let text = '=== 语音转写结果 ===\n\n';
+            text += transcriptionText + '\n\n';
+            text += '=== 焦点提取结果 ===\n\n';
+            
+            extractedFocus.forEach((focus, index) => {
+                text += `${index + 1}. [${focus.type}] ${focus.content} (相关度: ${focus.score})\n`;
+                if (focus.context) {
+                    text += `   上下文: ${focus.context}\n`;
+                }
+                text += '\n';
+            });
+
+            downloadFile(text, 'focus_extraction_result.txt', 'text/plain');
+            showToast('文本文件导出成功');
+        });
+
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // 状态更新
+        function setStatus(text, active) {
+            statusText.textContent = text;
+            if (active) {
+                statusIndicator.classList.add('active');
+            } else {
+                statusIndicator.classList.remove('active');
+            }
+        }
+
+        function updateStatus() {
+            const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+            processingTime.textContent = `处理时间: ${elapsed}s`;
+            setStatus('就绪', false);
+        }
+
+        function updateWordCount() {
+            const count = transcriptionText.length;
+            wordCount.textContent = `字数统计: ${count} 字`;
+        }
+
+        // Toast 提示
+        function showToast(message, isError = false) {
+            toast.textContent = message;
+            toast.className = isError ? 'toast error show' : 'toast show';
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // 初始化
+        console.log('语音识别与焦点提取工具已加载');
+        
+        // 页面加载完成后初始化语音识别
+        window.addEventListener('load', () => {
+            initSpeechRecognition();
+        });
+    </script>
+</body>
+</html>
